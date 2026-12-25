@@ -1,197 +1,39 @@
-# AI Search Optimization: Solving the 15-Puzzle 82% Faster with Manhattan Distance Heuristics
+# How much work does A* save on a 15-puzzle?
 
-### What is the 15-Puzzle?
+**[Solve a board in the browser](https://myriamlmiii.github.io/myriamlmiii/#puzzle)** · [Python solver](15puzzle/search.py) · [Regression tests](15puzzle/test_heuristics.py) · [Original report](ai_report1.pdf)
 
-The 15-puzzle is a sliding tile puzzle on a 4×4 grid containing numbered tiles (1-15) and one blank space. The objective is to rearrange tiles from a scrambled state to the goal configuration by sliding tiles into the empty space.
+I compared four ways to estimate a puzzle’s distance from the goal. The browser demo lets you change the scramble and switch between misplaced tiles and Manhattan distance. The Python benchmark compares all four heuristics.
 
-**Goal State:**
-```
-| 1  | 2  | 3  | 4  |
-| 5  | 6  | 7  | 8  |
-| 9  | 10 | 11 | 12 |
-| 13 | 14 | 15 |    |
-```
+## Run the comparison
 
-### Why This Problem Matters
+Use Python 3.10 or newer. All benchmark code uses the standard library.
 
-**Computational Challenge:**
-- Over 20 trillion possible configurations (16! permutations)
-- Only 50% are solvable (determined by inversion parity)
-- Finding optimal solutions requires intelligent search strategies
-
-**Real-World Applications:**
-- Pathfinding algorithms (GPS, robotics)
-- Resource allocation and scheduling
-- Game AI and planning systems
-
----
-
-## Research Questions
-
-1. Which heuristic function provides the most efficient search guidance?
-2. How does heuristic quality impact computational performance?
-3. What performance gains does informed search (A*) achieve over uninformed methods?
-
----
-
-## Methodology
-
-### Heuristic Functions Implemented
-
-**H1: Misplaced Tiles**
-- Counts tiles not in goal positions
-- Simple baseline heuristic
-
-**H2: Euclidean Distance**
-- Straight-line distance from current to goal positions
-- Scaled by 0.5 to maintain admissibility
-
-**H3: Manhattan Distance**
-- Sum of horizontal and vertical distances
-- Aligns with puzzle mechanics (orthogonal moves only)
-
-**H4: Row/Column Misalignment**
-- Counts tiles in wrong row + tiles in wrong column
-- Alternative positioning metric
-
-### Search Algorithms
-
-**A* Search (Informed):**
-- Evaluation function: f(n) = g(n) + h(n)
-- Guarantees optimal solutions with admissible heuristics
-
-**Comparison Baselines:**
-- Breadth-First Search (BFS)
-- Depth-First Search (DFS)
-- Uniform Cost Search (UCS)
-
-### Experimental Design
-
-**Test Scenarios:**
-- Generated 250 solvable puzzle configurations
-- Validated using inversion count algorithm
-- Diverse difficulty levels (5-40 move solutions)
-
-**Performance Metrics:**
-- Nodes Expanded (search efficiency)
-- Maximum Fringe Size (memory consumption)
-- Solution Depth (path optimality)
-- Execution Time (practical performance)
-
----
-
-## Key Results
-
-### Heuristic Performance Comparison
-
-| Heuristic | Avg Nodes Expanded | Avg Time (s) | Performance |
-|-----------|-------------------:|-------------:|-------------|
-| **H3: Manhattan Distance** | **27,301** | **1.15** | Best |
-| H4: Row/Column | 29,489 | 2.85 | Good |
-| H1: Misplaced Tiles | 34,513 | 1.74 | Adequate |
-| H2: Euclidean Distance | 91,787 | 4.37 | Poor |
-
-### Main Findings
-
-**Manhattan Distance (H3) Superiority:**
-- Expanded 20% fewer nodes than next-best heuristic (H4)
-- 70% fewer nodes than Euclidean Distance (H2)
-- Fastest execution time across all scenarios
-- Most consistent performance
-
-**Why H3 Wins:**
-- Perfectly aligned with puzzle mechanics (grid-based orthogonal movement)
-- Never overestimates actual cost (admissible)
-- Provides accurate guidance without excessive computation
-
-**Informed vs Uninformed Search:**
-- A* with H3 expanded 82% fewer nodes than BFS
-- Uninformed methods frequently exceeded timeout limits
-- Heuristic guidance provides exponential efficiency gains
-
----
-
-## Technical Implementation
-
-### Project Structure
-```
-15-puzzle-ai-heuristics/
-├── fifteenpuzzle.py       # Puzzle state and mechanics
-├── search.py              # A*, BFS, DFS, UCS implementations
-├── util.py                # Priority queue, stack, queue
-├── generator.py           # Test scenario generation
-├── automate.py            # Automated evaluation framework
-├── scenarios.csv          # 250 test puzzles
-├── results.csv            # Performance data
-└── README.md
-```
-
-### Running the Project
-
-**Interactive Mode:**
-```bash
+```sh
+cd 15puzzle
+python -m unittest -v test_heuristics
+python benchmark.py
 python fifteenpuzzle.py
 ```
-Choose search method and heuristic through menu interface.
 
-**Automated Evaluation:**
-```bash
-python generator.py    # Generate test scenarios
-python automate.py     # Run all heuristics on all scenarios
-```
+In the interactive script, choose option 4 and then heuristic 3 for A* with Manhattan distance.
 
-**Requirements:**
-- Python 3.7+
-- Standard library only (no external dependencies)
+## A reproducible benchmark
 
----
+I enumerated all **414 distinct states** within seven moves of the goal using breadth-first search. For each board I checked that A* returned the exact minimum depth. Nodes expanded are summed across the 414 solves. Peak queue size is the largest number of entries waiting at any one time.
 
-## Contributions
+| Estimate | Total nodes expanded | Peak queue size |
+| --- | ---: | ---: |
+| Misplaced tiles | 3,141 | 37 |
+| Euclidean distance | 2,775 | 33 |
+| Manhattan distance | 2,775 | 33 |
+| Row and column misalignment | 2,775 | 33 |
 
-This project demonstrates:
+Three estimates tied on these shallow boards. More difficult scrambles can produce different rankings. The browser uses a different tie-breaking rule and a separate set of boards.
 
-**Technical Skills:**
-- AI search algorithm implementation
-- Admissible heuristic design
-- Empirical performance analysis
-- Automated testing framework development
+## What the tests protect
 
-**Research Outcomes:**
-- Empirical validation of Manhattan Distance superiority
-- Quantitative comparison across 250 scenarios
-- Statistical significance testing (p < 0.001)
-- Reproducible experimental methodology
+The numbered tiles occupy positions 0 through 14. For tile `t`, the destination row and column are `divmod(t - 1, 4)`. The empty square occupies the last cell and contributes zero to every estimate.
 
-**Applications:**
-- Foundation for advanced search problems
-- Scalable evaluation framework
-- Practical heuristic design principles
+The tests check the goal, admissibility and consistency within the seven-move neighborhood. They also replay every solution for boards up to five moves away. The [historical results](15puzzle/results.csv) predate the goal-coordinate and queue-size corrections. Use the current benchmark for comparisons.
 
----
-
-## Academic Context
-
-**Learning Objectives:**
-- State-space search formulation
-- Heuristic function admissibility
-- A* algorithm optimization
-- Experimental methodology
-- Statistical performance analysis
-
-**Course Contributions:**
-- Multi-heuristic comparison (4 variants)
-- Large-scale empirical study (250 scenarios)
-- Automated evaluation framework
-- Professional documentation standards
-
----
-
-## Contact
-
-**Meriem Lmoubariki**  
-GitHub: [@myriamlmiii](https://github.com/myriamlmiii)
-
-
----
-
-*Demonstrating advanced artificial intelligence techniques for combinatorial search optimization.*
+[Meriem Lmoubariki](https://github.com/myriamlmiii)

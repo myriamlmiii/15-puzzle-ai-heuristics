@@ -159,7 +159,7 @@ def H1(state, problem=None):
 
 def H2(state, problem=None):
     """Euclidean distance heuristic."""
-    goal_positions = {val: (val // 4, val % 4) for val in range(16)}
+    goal_positions = {val: divmod(val - 1, 4) for val in range(1, 16)}
     total_distance = 0
     for r in range(4):
         for c in range(4):
@@ -171,7 +171,7 @@ def H2(state, problem=None):
 
 def H3(state, problem=None):
     """Manhattan distance heuristic."""
-    goal_positions = {val: (val // 4, val % 4) for val in range(16)}
+    goal_positions = {val: divmod(val - 1, 4) for val in range(1, 16)}
     total_distance = 0
     for r in range(4):
         for c in range(4):
@@ -183,7 +183,7 @@ def H3(state, problem=None):
 
 def H4(state, problem=None):
     """Heuristic based on tiles not in their goal row and/or column."""
-    goal_positions = {val: (val // 4, val % 4) for val in range(16)}
+    goal_positions = {val: divmod(val - 1, 4) for val in range(1, 16)}
     not_in_row = 0
     not_in_column = 0
     for r in range(4):
@@ -206,7 +206,7 @@ def aStarSearch(problem, heuristic=nullHeuristic):
     frontier.push((start, [], 0), heuristic(start, problem))
     visited = set()
     expandedNodes = 0
-    maxFringeSize = 0
+    maxFringeSize = 1
     depth = 0
     start_time = time.time()
 
@@ -231,7 +231,7 @@ def aStarSearch(problem, heuristic=nullHeuristic):
             for nextState, action, nextCost in problem.getSuccessors(state):
                 newActions = actions + [action]
                 frontier.push((nextState, newActions, cost + nextCost), cost + nextCost + heuristic(nextState, problem))
-            maxFringeSize = max(maxFringeSize, frontier.count)
+            maxFringeSize = max(maxFringeSize, len(frontier.heap))
 
     return {
         'Solved': False,
